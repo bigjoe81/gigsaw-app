@@ -1,6 +1,6 @@
 # Laravel API integration
 
-The Ionic client uses `environment.apiUrl` plus `environment.apiPath`. In development, `environment.apiUrl` is empty so API and Sanctum requests go through the Angular dev proxy and remain same-origin with the frontend. The proxy forwards `/api`, `/sanctum` and `/auth` to `https://gigsaw.test` by default (override with `API_PROXY_TARGET`) and rewrites backend cookie attributes so the browser can use Sanctum cookies on localhost. Production requests use the backend origin configured in `environment.prod.ts` (or supplied at build time).
+The Ionic client uses `environment.apiUrl` plus `environment.apiPath`. In development, `environment.apiUrl` is empty so API and Sanctum requests go through the Angular dev proxy and remain same-origin with the frontend. The proxy forwards `/api`, `/sanctum` and `/auth` to `https://gigsaw-api.test` by default (override with `API_PROXY_TARGET`) and rewrites backend cookie attributes so the browser can use Sanctum cookies on localhost. Production requests use the backend origin configured in `environment.prod.ts` (or supplied at build time).
 
 ## Required API contract
 
