@@ -1,11 +1,12 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { Band, BandService } from '../../bands/api';
+import { WorkspaceTopbarComponent } from '../../../shared/ui/workspace-topbar.component';
 
 interface Track {
   id: number; title: string; city?: string; block: number; done: boolean[];
@@ -26,7 +27,9 @@ const base = environment.apiUrl + environment.apiPath;
 @Component({
   selector: 'app-production-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  host: { class: 'backstage-page' },
+  changeDetection: ChangeDetectionStrategy.Default,
+  imports: [CommonModule, FormsModule, WorkspaceTopbarComponent],
   templateUrl: './production.page.html',
   styleUrls: ['./production.page.scss'],
 })
@@ -52,13 +55,23 @@ export class ProductionPage implements OnInit {
   session = emptySession();
   editingSessionId: number | null = null;
   embed = false;
+  fixedBandId = 0;
+  filterBlock = 0;
+  search = '';
+  get selectedBandName() { return this.bands.find(b => b.id === this.bandId)?.name || ''; }
+  get filteredTracks() { return (this.project?.tracks || []).filter(t => (!this.filterBlock || t.block === this.filterBlock) && t.title.toLocaleLowerCase().includes(this.search.trim().toLocaleLowerCase())); }
+  get blocks() { return [...new Set((this.project?.tracks || []).map(t => t.block))].sort((a,b) => a-b); }
+  statusLabel(status: string) { return this.statuses.find(s => s.key === status)?.label || status; }
+  trackNames(ids?: number[]) { return (ids || []).map(id => this.project?.tracks.find(t => t.id === id)?.title).filter(Boolean).join(' · '); }
 
   async ngOnInit() {
     this.embed = this.route.snapshot.data['embed'] === true;
     try {
       this.bands = await firstValueFrom(this.bandsApi.listUserBands());
       const id = Number(this.route.snapshot.paramMap.get('bandId') || this.route.parent?.snapshot.paramMap.get('bandId') || 0);
-      if (id && this.bands.some(b => b.id === id)) await this.selectBand(id);
+      this.fixedBandId = id;
+      if (id && !this.bands.some(b => b.id === id)) { this.error = 'Non hai accesso alla band richiesta.'; return; }
+      if (id) await this.selectBand(id);
       else if (this.bands.length === 1) await this.selectBand(this.bands[0].id);
     } catch (e) { this.fail(e); }
   }
@@ -75,6 +88,7 @@ export class ProductionPage implements OnInit {
   }
   fail(e: unknown) { this.error = this.message(e); }
   async selectBand(id: number) {
+    if (this.fixedBandId && Number(id) !== this.fixedBandId) return;
     this.bandId = Number(id); this.project = null; this.projects = []; this.error = ''; this.info = '';
     if (!this.bandId) return;
     this.busy = true;
@@ -82,12 +96,13 @@ export class ProductionPage implements OnInit {
       this.projects = (await firstValueFrom(this.http.get<Envelope<Project[]>>(this.root))).data;
       const preferred = Number(this.route.snapshot.queryParamMap.get('project'));
       if (this.projects.some(p => p.id === preferred)) await this.selectProject(preferred);
+      else if (preferred) { this.error = 'Il progetto richiesto non è disponibile per questa band.'; }
       else if (this.projects.length === 1) await this.selectProject(this.projects[0].id);
     } catch(e) { this.fail(e); } finally { this.busy = false; }
   }
   async selectProject(id: number) {
-    if (!id) { this.project = null; return; }
-    this.busy = true; this.error = ''; this.info = '';
+    if (!id) { this.project = null; this.filterBlock = 0; this.search = ''; return; }
+    this.busy = true; this.error = ''; this.info = ''; this.filterBlock = 0; this.search = '';
     try {
       this.project = (await firstValueFrom(this.http.get<Envelope<Project>>(this.root + '/' + id))).data;
       this.session = emptySession(); this.editingSessionId = null; this.detailId = null;
@@ -100,7 +115,7 @@ export class ProductionPage implements OnInit {
       if (file.size > 2000000) throw new Error();
       const raw = JSON.parse(await file.text());
       const tracks = Array.isArray(raw) ? raw : raw.tracks;
-      if (!Array.isArray(tracks) || tracks.length > 100 || !tracks.every(t => typeof t?.title === 'string' && Array.isArray(t.done) && t.done.length === 7)) throw new Error();
+      if (!Array.isArray(tracks) || tracks.length > 100 || !tracks.every(t => typeof t?.title === 'string' && Array.isArray(t.done) && t.done.length === 7 && t.done.every((v: unknown) => typeof v === 'boolean') && Number.isInteger(t.block) && t.block >= 1 && t.block <= 99)) throw new Error();
       this.importTracks = tracks.map(({ id, title, city, block, done, notes, lyrics, audio, deadline }) => ({
         id: typeof id === 'string' ? id : undefined, title, city, block, done, notes, lyrics, audio, deadline: deadline || null
       }));
@@ -124,7 +139,7 @@ export class ProductionPage implements OnInit {
     const previous = t.done[index]; t.done[index] = checked;
     try {
       const result = await firstValueFrom(this.http.patch<Envelope<Track>>(this.detail + '/tracks/' + t.id, { stage: index, checked }));
-      Object.assign(t, result.data); this.info = 'Avanzamento salvato.';
+      t.done = result.data.done; this.info = 'Avanzamento salvato.';
     } catch(e) { t.done[index] = previous; this.fail(e); } finally { this.saving.delete(t.id); }
   }
   async saveTrack(t: Track) {
@@ -163,6 +178,6 @@ export class ProductionPage implements OnInit {
   }
   resetSession() { this.session = emptySession(); this.editingSessionId = null; }
   widgetUrl() { return window.location.origin + '/widget/production/' + this.bandId + (this.project ? '?project=' + this.project.id : ''); }
-  async copyWidget() { try { await navigator.clipboard.writeText(this.widgetUrl()); this.info = 'Link widget copiato.'; } catch { this.info = this.widgetUrl(); } }
+  async copyWidget() { if (!this.project) return; try { await navigator.clipboard.writeText(this.widgetUrl()); this.info = 'Link widget copiato.'; } catch { this.info = this.widgetUrl(); } }
   safeLink(s?: string) { return s && /^https?:\/\//i.test(s) ? s : null; }
 }
