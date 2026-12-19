@@ -42,15 +42,15 @@
             <label>Testo<input type="url" [(ngModel)]="t.lyrics"/></label><label>MP3<input type="url" [(ngModel)]="t.audio"/></label>
             <label>Note<textarea [(ngModel)]="t.notes" rows="3"></textarea></label>
             <div class="selects"><label>Blocco<input type="number" min="1" max="99" [(ngModel)]="t.block"/></label><label>Scadenza<input type="date" [(ngModel)]="t.deadline"/></label></div>
-            <button type="button" class="button" [disabled]="saving.has(t.id)" (click)="saveTrack(t)">Salva dettagli</button>
+            <button type="button" class="btn btn-primary button" [disabled]="saving.has(t.id)" (click)="saveTrack(t)">Salva dettagli</button>
           }
         </article>
       } @empty { <p class="workspace-muted">Nessuna traccia corrispondente.</p> }
     </div>
-    <details class="panel"><summary>Aggiungi traccia</summary><label>Nome<input [(ngModel)]="newTrack.title"/></label><button class="button" type="button" (click)="addTrack()" [disabled]="busy || !newTrack.title.trim()">Aggiungi</button></details>
+    <details class="panel"><summary>Aggiungi traccia</summary><label>Nome<input [(ngModel)]="newTrack.title"/></label><button class="btn btn-primary button" type="button" (click)="addTrack()" [disabled]="busy || !newTrack.title.trim()">Aggiungi</button></details>
     <h2>Sessioni di registrazione</h2>
     @for (s of p.commitments; track s.id) {
-      <article class="workspace-panel panel session"><div><h3>{{s.title}}</h3><p>{{s.date | date:'dd/MM/yyyy'}} · {{s.start_time?.slice(0,5)}} {{s.end_time?.slice(0,5)}} · {{s.location}}</p><p>{{s.notes}}</p><small>{{statusLabel(s.status)}}</small>@if (trackNames(s.production_track_ids); as names) { <p class="session-tracks">{{names}}</p> }</div><button type="button" class="secondary button" (click)="editSession(s)">Modifica</button></article>
+      <article class="workspace-panel panel session"><div><h3>{{s.title}}</h3><p>{{s.date | date:'dd/MM/yyyy'}} · {{s.start_time?.slice(0,5)}} {{s.end_time?.slice(0,5)}} · {{s.location}}</p><p>{{s.notes}}</p><small>{{statusLabel(s.status)}}</small>@if (trackNames(s.production_track_ids); as names) { <p class="session-tracks">{{names}}</p> }</div><button type="button" class="btn btn-outline button secondary" (click)="editSession(s)">Modifica</button></article>
     } @empty { <p>Nessun appuntamento programmato.</p> }
     <form class="panel" (ngSubmit)="saveSession()">
       <h3>{{ editingSessionId ? 'Modifica appuntamento' : 'Nuovo appuntamento' }}</h3>
@@ -60,9 +60,9 @@
       <label>Stato<select name="status" [(ngModel)]="session.status">@for (s of statuses; track s.key) { <option [value]="s.key">{{s.label}}</option> }</select></label>
       <div class="stages">@for (t of p.tracks; track t.id) { <label class="step"><input type="checkbox" [checked]="session.production_track_ids.includes(t.id)" (change)="chooseTrack(t.id,$any($event.target).checked)"/>{{t.title}}</label> }</div>
       <label>Musicisti, materiali e note<textarea name="notes" rows="3" [(ngModel)]="session.notes"></textarea></label>
-      <div class="actions"><button type="submit" class="button" [disabled]="busy">Salva appuntamento</button>@if (editingSessionId) { <button type="button" class="button secondary" (click)="resetSession()">Annulla modifica</button> }</div>
+      <div class="actions"><button type="submit" class="btn btn-primary button" [disabled]="busy">Salva appuntamento</button>@if (editingSessionId) { <button type="button" class="btn btn-outline button secondary" (click)="resetSession()">Annulla modifica</button> }</div>
     </form>
   }
-  @if (embed && project) { <a [href]="widgetUrl()" target="_blank" rel="noopener">Apri in GigSaw</a> }
+  @if (embed && project) { <a [href]="fullPageUrl()" target="_blank" rel="noopener">Apri in GigSaw</a> }
 </main>
 </section>
