@@ -4,8 +4,8 @@
     @if (bandId && !embed) { <button type="button" class="button secondary" (click)="copyWidget()">Copia link widget</button> }
   </header>
   <div class="selects">
-    <label>Band<select [ngModel]="bandId" (ngModelChange)="selectBand($event)" [disabled]="busy || saving.size"><option [ngValue]="0">Scegli band</option>@for (band of bands; track band.id) { <option [ngValue]="band.id">{{band.name}}</option> }</select></label>
-    @if (bandId) { <label>Progetto<select [ngModel]="project?.id || 0" (ngModelChange)="selectProject($event)" [disabled]="busy || saving.size"><option [ngValue]="0">Nuovo progetto</option>@for (p of projects; track p.id) { <option [ngValue]="p.id">{{p.title}}</option> }</select></label> }
+    <label>Band<select [ngModel]="bandId" (ngModelChange)="selectBand($event)" [disabled]="busy || saving.size > 0"><option [ngValue]="0">Scegli band</option>@for (band of bands; track band.id) { <option [ngValue]="band.id">{{band.name}}</option> }</select></label>
+    @if (bandId) { <label>Progetto<select [ngModel]="project?.id || 0" (ngModelChange)="selectProject($event)" [disabled]="busy || saving.size > 0"><option [ngValue]="0">Nuovo progetto</option>@for (p of projects; track p.id) { <option [ngValue]="p.id">{{p.title}}</option> }</select></label> }
   </div>
   @if (error) { <p class="alert error" role="alert">{{error}}</p> }
   @if (info) { <p class="alert" role="status">{{info}}</p> }
