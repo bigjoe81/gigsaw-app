@@ -1,4 +1,4 @@
-const target = process.env.API_PROXY_TARGET || 'https://gigsaw.test';
+const target = process.env.API_PROXY_TARGET || 'https://gigsaw-api.test';
 
 const rewriteDevelopmentCookies = (proxyRes) => {
   const cookies = proxyRes.headers['set-cookie'];

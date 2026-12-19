@@ -22,5 +22,14 @@ For a meaningful standalone icon, supply `label="Music"`. Icons next to a text
 label should stay decorative. Direct icon imports keep unused icons out of the
 bundle; avoid registering the entire Solid collection.
 
-Install dependencies with `pnpm install --frozen-lockfile`. An authorized
-Font Awesome Pro package token must be configured for the npm registry.
+Installing dependencies requires an authorized Font Awesome Pro package token.
+For npm, set `FONTAWESOME_NPM_TOKEN` in the environment. pnpm does not expand
+the token reference in the project `.npmrc`; configure its user-level auth
+instead, without putting the token in the repository:
+
+```sh
+printf 'Font Awesome token: '; read -rs FA_TOKEN; printf '\n'
+pnpm config set '//npm.fontawesome.com/:_authToken' "$FA_TOKEN"
+unset FA_TOKEN
+pnpm install
+```
