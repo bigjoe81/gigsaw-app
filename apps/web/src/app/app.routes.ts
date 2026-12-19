@@ -3,6 +3,8 @@ import { authGuard } from './core/guards/auth.guard';
 import { BandLayoutPage } from './layouts/band-layout.page';
 
 export const routes: Routes = [
+  { path: 'widget/production/:bandId', canActivate: [authGuard], data: { embed: true }, loadComponent: () => import('./features/production/pages/production.page').then(m => m.ProductionPage) },
+  { path: 'widget/production', canActivate: [authGuard], data: { embed: true }, loadComponent: () => import('./features/production/pages/production.page').then(m => m.ProductionPage) },
   {
     path: 'accedi',
     loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage),
@@ -65,6 +67,10 @@ export const routes: Routes = [
         path: 'repertorio',
         loadChildren: () =>
           import('./features/songs/songs.routes').then((m) => m.SONG_ROUTES),
+      },
+      {
+        path: 'produzione',
+        loadComponent: () => import('./features/production/pages/production.page').then(m => m.ProductionPage),
       },
       {
         path: 'prove',
