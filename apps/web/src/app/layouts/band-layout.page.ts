@@ -7,7 +7,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { BandContextService } from '../core/services/band-context.service';
 import { Band, BandService } from '../features/bands/api';
 
-type FlowSection = 'home' | 'musica' | 'prove' | 'concerti' | 'locali' | 'agenda' | 'live' | 'locandine' | 'band';
+type FlowSection = 'home' | 'musica' | 'produzione' | 'prove' | 'concerti' | 'locali' | 'agenda' | 'live' | 'locandine' | 'band';
 
 @Component({ changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-band-layout',
@@ -33,6 +33,7 @@ export class BandLayoutPage implements OnInit {
   readonly sections: Array<{ key: FlowSection; label: string; icon: string; hint: string }> = [
     { key: 'home', label: 'Home', icon: 'home-outline', hint: 'Cosa viene dopo' },
     { key: 'musica', label: 'Musica', icon: 'musical-notes-outline', hint: 'Brani e repertorio' },
+    { key: 'produzione', label: 'Produzione', icon: 'mic-outline', hint: 'Album, studio e mastering' },
     { key: 'prove', label: 'Prove', icon: 'mic-outline', hint: 'Sessioni e registrazioni' },
     { key: 'concerti', label: 'Concerti', icon: 'radio-outline', hint: 'Date e palco' },
     { key: 'locali', label: 'Locali', icon: 'location-outline', hint: 'Dove suoniamo' },
@@ -78,6 +79,7 @@ export class BandLayoutPage implements OnInit {
     const routes: Record<FlowSection, string> = {
       home: 'panoramica',
       musica: 'repertorio',
+      produzione: 'produzione',
       prove: 'prove',
       concerti: 'concerti',
       locali: 'luoghi',
