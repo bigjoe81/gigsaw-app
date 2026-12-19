@@ -1,0 +1,64 @@
+<main class="production">
+  <header class="production-header">
+    <div><p class="eyebrow">GIGSAW STUDIO</p><h1>Produzione</h1></div>
+    @if (bandId && !embed) { <button type="button" class="button secondary" (click)="copyWidget()">Copia link widget</button> }
+  </header>
+  <div class="selects">
+    <label>Band<select [ngModel]="bandId" (ngModelChange)="selectBand($event)" [disabled]="busy || saving.size"><option [ngValue]="0">Scegli band</option>@for (band of bands; track band.id) { <option [ngValue]="band.id">{{band.name}}</option> }</select></label>
+    @if (bandId) { <label>Progetto<select [ngModel]="project?.id || 0" (ngModelChange)="selectProject($event)" [disabled]="busy || saving.size"><option [ngValue]="0">Nuovo progetto</option>@for (p of projects; track p.id) { <option [ngValue]="p.id">{{p.title}}</option> }</select></label> }
+  </div>
+  @if (error) { <p class="alert error" role="alert">{{error}}</p> }
+  @if (info) { <p class="alert" role="status">{{info}}</p> }
+  @if (busy) { <p role="status">Attendere…</p> }
+  @if (bandId && !project) {
+    <section class="panel"><h2>Nuovo progetto discografico</h2>
+      <label>Titolo<input [(ngModel)]="projectTitle" placeholder="Album o EP"/></label>
+      <label>Scadenza mix<input type="date" [(ngModel)]="projectDeadline"/></label>
+      <label>Importa tracce da un export JSON<input type="file" accept=".json,application/json" (change)="importFile($event)"/></label>
+      <button class="button" type="button" (click)="createProject()" [disabled]="busy || !projectTitle.trim()">Crea progetto</button>
+    </section>
+  }
+  @if (project; as p) {
+    <section class="album"><div><h2>{{p.title}}</h2><p>{{p.tracks.length}} tracce @if (p.deadline) { · Consegna {{p.deadline | date:'dd/MM/yyyy'}} }</p></div><strong>{{average}}%</strong><progress [value]="average" max="100"></progress></section>
+    <div class="metrics"><div><small>Mix chiusi</small><strong>{{count(4)}}/{{p.tracks.length}}</strong></div><div><small>Al mastering</small><strong>{{count(5)}}/{{p.tracks.length}}</strong></div><div><small>Master approvati</small><strong>{{count(6)}}/{{p.tracks.length}}</strong></div></div>
+    <h2>Tracce</h2>
+    <div class="tracks">
+      @for (t of p.tracks; track t.id) {
+        <article class="panel">
+          <div class="track-heading"><div><small>Blocco {{t.block}} · {{t.city}}</small><h3>{{t.title}}</h3></div><strong>{{percent(t)}}%</strong></div>
+          <progress [value]="percent(t)" max="100"></progress>
+          <div class="stages">@for (stage of stages; track $index) { <label class="step" [class.done]="t.done[$index]"><input type="checkbox" [checked]="t.done[$index]" [disabled]="saving.has(t.id)" (change)="toggle(t,$index,$any($event.target).checked)"/>{{stage}}</label> }</div>
+          @if (saving.has(t.id)) { <small role="status">Salvataggio…</small> }
+          @if (t.notes) { <p>{{t.notes}}</p> }
+          <div class="actions">
+            @if (safeLink(t.lyrics); as url) { <a [href]="url" target="_blank" rel="noopener noreferrer">Testo / accordi</a> }
+            @if (safeLink(t.audio); as url) { <a [href]="url" target="_blank" rel="noopener noreferrer">MP3 / demo</a> }
+            <button type="button" class="secondary button" (click)="detailId = detailId === t.id ? null : t.id">Dettagli</button>
+          </div>
+          @if (detailId === t.id) {
+            <label>Testo<input type="url" [(ngModel)]="t.lyrics"/></label><label>MP3<input type="url" [(ngModel)]="t.audio"/></label>
+            <label>Note<textarea [(ngModel)]="t.notes" rows="3"></textarea></label>
+            <div class="selects"><label>Blocco<input type="number" min="1" max="99" [(ngModel)]="t.block"/></label><label>Scadenza<input type="date" [(ngModel)]="t.deadline"/></label></div>
+            <button type="button" class="button" [disabled]="saving.has(t.id)" (click)="saveTrack(t)">Salva dettagli</button>
+          }
+        </article>
+      }
+    </div>
+    <details class="panel"><summary>Aggiungi traccia</summary><label>Nome<input [(ngModel)]="newTrack.title"/></label><button class="button" type="button" (click)="addTrack()" [disabled]="busy || !newTrack.title.trim()">Aggiungi</button></details>
+    <h2>Sessioni di registrazione</h2>
+    @for (s of p.commitments; track s.id) {
+      <article class="panel session"><div><h3>{{s.title}}</h3><p>{{s.date | date:'dd/MM/yyyy'}} · {{s.start_time?.slice(0,5)}} {{s.end_time?.slice(0,5)}} · {{s.location}}</p><p>{{s.notes}}</p><small>{{s.status}}</small></div><button type="button" class="secondary button" (click)="editSession(s)">Modifica</button></article>
+    } @empty { <p>Nessun appuntamento programmato.</p> }
+    <form class="panel" (ngSubmit)="saveSession()">
+      <h3>{{ editingSessionId ? 'Modifica appuntamento' : 'Nuovo appuntamento' }}</h3>
+      <label>Sessione<input name="title" [(ngModel)]="session.title" placeholder="Ripresa voci, chitarra…" required/></label>
+      <div class="selects"><label>Data<input name="date" type="date" [(ngModel)]="session.date" required/></label><label>Da<input name="start" type="time" [(ngModel)]="session.start_time"/></label><label>A<input name="end" type="time" [(ngModel)]="session.end_time"/></label></div>
+      <label>Luogo<input name="location" [(ngModel)]="session.location"/></label>
+      <label>Stato<select name="status" [(ngModel)]="session.status">@for (s of statuses; track s.key) { <option [value]="s.key">{{s.label}}</option> }</select></label>
+      <div class="stages">@for (t of p.tracks; track t.id) { <label class="step"><input type="checkbox" [checked]="session.production_track_ids.includes(t.id)" (change)="chooseTrack(t.id,$any($event.target).checked)"/>{{t.title}}</label> }</div>
+      <label>Musicisti, materiali e note<textarea name="notes" rows="3" [(ngModel)]="session.notes"></textarea></label>
+      <div class="actions"><button type="submit" class="button" [disabled]="busy">Salva appuntamento</button>@if (editingSessionId) { <button type="button" class="button secondary" (click)="resetSession()">Annulla modifica</button> }</div>
+    </form>
+  }
+  @if (embed) { <a [href]="widgetUrl()" target="_blank" rel="noopener">Apri in GigSaw</a> }
+</main>
