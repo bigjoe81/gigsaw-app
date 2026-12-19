@@ -1,0 +1,81 @@
+// GigSaw uses one intentional dark theme on every device.
+:root {
+  color-scheme: dark;
+
+  --ui-color-primary: var(--gigsaw-primary);
+  --ui-color-primary-rgb: 188,77,255;
+  --ui-color-primary-contrast: var(--gigsaw-on-color);
+  --ui-color-primary-contrast-rgb: 16,16,27;
+  --ui-color-primary-shade: var(--gigsaw-primary-shade);
+  --ui-color-primary-tint: var(--gigsaw-primary-tint);
+
+  --ui-color-secondary: var(--gigsaw-secondary);
+  --ui-color-secondary-rgb: 0,223,245;
+  --ui-color-secondary-contrast: var(--gigsaw-on-color);
+  --ui-color-secondary-contrast-rgb: 16,16,27;
+  --ui-color-secondary-shade: var(--gigsaw-secondary-shade);
+  --ui-color-secondary-tint: var(--gigsaw-secondary-tint);
+
+  --ui-color-tertiary: var(--gigsaw-secondary);
+  --ui-color-tertiary-rgb: 0,223,245;
+  --ui-color-tertiary-contrast: var(--gigsaw-on-color);
+  --ui-color-tertiary-contrast-rgb: 16,16,27;
+  --ui-color-tertiary-shade: var(--gigsaw-secondary-shade);
+  --ui-color-tertiary-tint: var(--gigsaw-secondary-tint);
+
+  --ui-color-success: var(--gigsaw-success);
+  --ui-color-success-rgb: 64,224,176;
+  --ui-color-success-contrast: var(--gigsaw-on-color);
+
+  --ui-color-warning: var(--gigsaw-warning);
+  --ui-color-warning-rgb: 255,209,102;
+  --ui-color-warning-contrast: #1F2937;
+
+  --ui-color-danger: var(--gigsaw-danger);
+  --ui-color-danger-rgb: 255,100,137;
+  --ui-color-danger-contrast: #FFFFFF;
+
+  --ui-color-light: var(--gigsaw-surface-raised);
+  --ui-color-light-rgb: 37,36,56;
+  --ui-color-light-contrast: var(--gigsaw-text);
+  --ui-color-light-shade: #1A2434;
+  --ui-color-light-tint: #354052;
+
+  --ui-color-medium: var(--gigsaw-muted);
+  --ui-color-medium-rgb: 170,165,188;
+  --ui-color-medium-contrast: var(--gigsaw-bg);
+
+  --ui-color-dark: var(--gigsaw-text);
+  --ui-color-dark-rgb: 245,243,255;
+  --ui-color-dark-contrast: var(--gigsaw-bg);
+
+  --ui-background-color: var(--gigsaw-bg);
+  --ui-background-color-rgb: 16,16,27;
+  --ui-text-color: var(--gigsaw-text);
+  --ui-text-color-rgb: 245,243,255;
+  --ui-card-background: var(--gigsaw-surface);
+  --gigsaw-header-background: var(--gigsaw-bg);
+  --ui-toolbar-background: var(--gigsaw-header-background);
+  --gigsaw-toolbar: var(--gigsaw-header-background);
+  --ui-item-background: var(--gigsaw-surface);
+
+  /* Legacy brand aliases retained for component compatibility; all values map to Electric tokens. */
+  --ui-color-brand-orange: var(--ui-color-primary);
+  --ui-color-brand-blue: var(--ui-color-secondary);
+  --ui-color-brand-pink: var(--gigsaw-accent);
+  --ui-color-brand-pink-rgb: 219,165,255;
+  --ui-color-brand-navy: var(--gigsaw-bg);
+  --ui-color-brand-navy-rgb: 16,16,27;
+  --ui-gradient-brand: linear-gradient(155deg, var(--gigsaw-primary) 0%, var(--gigsaw-secondary) 100%);
+  --ui-gradient-brand-reversed: linear-gradient(155deg, var(--gigsaw-secondary) 0%, var(--gigsaw-primary) 100%);
+
+  --gigsaw-blue: var(--ui-color-brand-blue);
+  --gigsaw-blue-light: var(--gigsaw-secondary-tint);
+  --gigsaw-orange: var(--ui-color-brand-orange);
+  --gigsaw-pink: var(--ui-color-brand-pink);
+  --gigsaw-navy: var(--ui-color-brand-navy);
+  --gigsaw-background: var(--gigsaw-bg);
+  --gigsaw-input-background: var(--gigsaw-surface-raised);
+  --gigsaw-input-border: var(--gigsaw-border);
+  --gigsaw-input-border-focus: var(--gigsaw-secondary);
+}

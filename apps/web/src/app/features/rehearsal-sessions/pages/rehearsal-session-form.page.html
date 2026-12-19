@@ -1,0 +1,375 @@
+<section class="app-content">
+  <app-form-page-header
+    class="refined-form-header"
+    [backstage]="true"
+    eyebrow="Prove"
+    [title]="editing() ? 'Modifica prova' : 'Nuova prova'"
+    subtitle="Organizzate il prossimo incontro, senza perdere il filo."
+    backHref="../"
+    [sections]="rehearsalSections"
+    [activeSection]="step()"
+    ariaLabel="Avanzamento creazione prova"
+    (sectionChange)="onHeaderSectionChange($event)"
+  />
+  <main class="workspace-main editor-main">
+    @if(loading()) {
+    <div class="workspace-state" role="status">
+      <span class="loading loading-spinner"></span>Caricamento della prova…
+    </div>
+    } @else {
+    <form
+      [formGroup]="form"
+      (ngSubmit)="step() === 1 ? continueToSongs() : save()"
+    >
+      <div class="workspace-form-layout">
+        <section class="workspace-panel">
+          @if(step() === 1) {
+          <h2>Quando e dove</h2>
+          <div class="workspace-fields">
+            <label class="wide"
+              ><span>Data <span class="required-mark">*</span></span
+              ><app-gigsaw-datepicker
+                formControlName="date"
+                aria-label="Data"
+              />@if(form.controls.date.touched && form.controls.date.invalid) {
+              <small class="field-error" role="alert"
+                >Scegli la data della prova.</small
+              >
+              }</label
+            >
+            <div class="wide time-fields">
+              <label
+                ><span>Ora inizio</span
+                ><app-gigsaw-time-input
+                  formControlName="startTime"
+                  aria-label="Ora inizio" /></label
+              ><label
+                ><span>Ora fine</span
+                ><app-gigsaw-time-input
+                  formControlName="endTime"
+                  aria-label="Ora fine" /></label
+              ><label
+                ><span>Stato</span
+                ><select
+                  class="select"
+                  formControlName="status"
+                  aria-label="Stato"
+                >
+                  <option value="scheduled">Da confermare</option>
+                  <option value="confirmed">Confermata</option>
+                  <option value="completed">Completata</option>
+                  <option value="cancelled">Annullata</option>
+                </select></label
+              >
+            </div>
+            <div class="wide room-field">
+              <span>Sala prove <span class="required-mark">*</span></span
+              >@if(form.controls.rehearsalRoomId.value) {
+              <div class="room-selection">
+                <app-symbol name="location-outline" /><strong
+                  >{{ selectedRoomLabel() }}</strong
+                ><app-gigsaw-button
+                  tone="outline"
+                  type="button"
+                  (click)="openRoomModal()"
+                  >Cambia sala</app-gigsaw-button
+                >
+              </div>
+              }@else {
+              <app-gigsaw-button
+                tone="outline"
+                type="button"
+                buttonClass="w-full justify-start"
+                (click)="openRoomModal()"
+                ><app-symbol name="add-outline" />Seleziona o crea una sala
+                prove</app-gigsaw-button
+              >
+              }@if(form.controls.rehearsalRoomId.touched &&
+              form.controls.rehearsalRoomId.invalid) {
+              <small class="field-error" role="alert"
+                >Seleziona o crea una sala prove.</small
+              >
+              }
+            </div>
+          </div>
+          <details class="rehearsal-details" [open]="editing()">
+            <summary>Aggiungi dettagli</summary>
+            <div class="workspace-fields">
+              <label class="wide"
+                ><span>Titolo</span
+                ><app-gigsaw-input
+                  formControlName="title"
+                  aria-label="Titolo"
+                  placeholder="Es. Prova del 12 novembre"
+                /><small
+                  >{{ editing() ? 'Puoi personalizzare il titolo della prova.' :
+                  'Si aggiorna con la data finché non lo personalizzi.'
+                  }}</small
+                ></label
+              ><label class="wide"
+                ><span>Note per la band</span
+                ><app-gigsaw-textarea
+                  formControlName="notes"
+                  aria-label="Note per la band"
+                  [rows]="4"
+                  placeholder="Cosa prepariamo insieme?"
+              /></label>
+            </div>
+          </details>
+          } @else {
+          <div class="song-selection-heading">
+            <h2>Brani da provare</h2>
+            <span>{{ selectedSongIds().length }} selezionati</span>
+          </div>
+          <p class="workspace-muted song-selection-intro">
+            Scegliete su cosa concentrarvi durante la prova.
+          </p>
+          <div class="song-selection-filters">
+            <label class="workspace-search"
+              ><app-symbol name="search-outline" /><input
+                placeholder="Cerca un brano"
+                aria-label="Cerca brani da provare"
+                [value]="songQuery()"
+                (input)="songQuery.set($any($event.target).value)" /></label
+            ><button
+              class="btn btn-outline"
+              type="button"
+              [attr.aria-pressed]="onlySelected()"
+              (click)="onlySelected.set(!onlySelected())"
+            >
+              {{ onlySelected() ? 'Mostra tutti' : 'Solo selezionati' }}
+            </button>
+          </div>
+          <div class="song-choices">
+            @for(song of filteredSongs(); track song.id) {
+            <label
+              class="song-option"
+              [class.is-selected]="selectedSongIds().includes(song.id)"
+              ><app-gigsaw-checkbox
+                [checked]="selectedSongIds().includes(song.id)"
+                (checkedChange)="toggleSong(song.id, $event)"
+                [aria-label]="song.title"
+              /><span
+                ><strong>{{ song.title }}</strong
+                ><small
+                  >{{ song.performedBy || song.album || 'Nessun dettaglio
+                  aggiuntivo' }}</small
+                ></span
+              >@if(song.key) {
+              <span class="song-key">{{ song.key }}</span> }</label
+            >
+            }@empty {
+            <div class="workspace-state">
+              <h3>
+                {{ songs().length ? 'Nessun brano trovato' : 'Nessun brano
+                disponibile' }}
+              </h3>
+              <p>
+                {{ songs().length ? 'Prova un altro titolo o mostra tutti i
+                brani.' : 'Puoi salvare la prova e aggiungere i brani in un
+                secondo momento.' }}
+              </p>
+            </div>
+            }
+          </div>
+          }
+        </section>
+        <aside class="workspace-form-aside">
+          <section class="workspace-panel rehearsal-summary">
+            <h2>La prova in breve</h2>
+            <div class="summary-date">
+              <span><app-symbol name="calendar-outline" /></span>
+              <div>
+                <strong>{{ summaryDate() }}</strong>
+                <p>
+                  {{ form.controls.startTime.value || 'Orario da definire'
+                  }}@if(form.controls.endTime.value) { – {{
+                  form.controls.endTime.value }} }
+                </p>
+              </div>
+            </div>
+            <p class="summary-room">
+              <app-symbol name="location-outline" />{{
+              form.controls.rehearsalRoomId.value ? selectedRoomLabel() : 'Sala
+              da scegliere' }}
+            </p>
+            <span
+              class="workspace-status"
+              [class.is-ready]="form.controls.status.value === 'confirmed' || form.controls.status.value === 'completed'"
+              [class.is-pending]="form.controls.status.value === 'scheduled'"
+              >{{ summaryStatus() }}</span
+            >
+            <div class="summary-next">
+              @if(step() === 1) {
+              <h3>Poi scegliete i brani</h3>
+              <p>Nel prossimo passaggio selezionate cosa preparare insieme.</p>
+              }@else {
+              <h3>{{ selectedSongIds().length }} brani selezionati</h3>
+              @for(song of selectedSongs(); track song.id) {
+              <p class="summary-song">
+                <app-symbol name="musical-notes-outline" />{{ song.title }}
+              </p>
+              }@if(!selectedSongIds().length) {
+              <p>Puoi aggiungerli anche dopo aver creato la prova.</p>
+              } }
+            </div>
+          </section>
+        </aside>
+      </div>
+      @if(error()) {
+      <p class="workspace-error" role="alert">{{ error() }}</p>
+      }
+      <footer
+        class="workspace-form-actions"
+        role="toolbar"
+        aria-label="Azioni del form"
+      >
+        @if(step() === 1) {
+        <app-gigsaw-button
+          tone="outline"
+          type="button"
+          [disabled]="saving()"
+          [routerLink]="['../']"
+          >Annulla</app-gigsaw-button
+        >
+        }@else {
+        <app-gigsaw-button
+          tone="outline"
+          type="button"
+          [disabled]="saving()"
+          (click)="step.set(1)"
+          ><app-symbol name="arrow-back-outline" />Indietro</app-gigsaw-button
+        >
+        }
+        <small class="workspace-muted step-count"
+          >Passaggio {{ step() }} di 2</small
+        >
+        <div class="workspace-actions">
+          @if(step() === 1) {
+          <app-gigsaw-button
+            tone="primary"
+            type="button"
+            (click)="continueToSongs()"
+            >Continua <app-symbol name="arrow-forward-outline"
+          /></app-gigsaw-button>
+          }@else {
+          <app-gigsaw-button tone="primary" type="submit" [loading]="saving()"
+            >{{ editing() ? 'Salva modifiche' : 'Crea prova'
+            }}</app-gigsaw-button
+          >
+          }
+        </div>
+      </footer>
+    </form>
+    }
+    <app-dialog [isOpen]="roomModalOpen()" (closed)="closeRoomModal()">
+      <ng-template>
+        <form
+          class="flex max-h-[calc(100dvh-32px)] flex-col"
+          [formGroup]="roomForm"
+          (ngSubmit)="createRoom(); $event.preventDefault()"
+        >
+          <section class="min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
+            <header>
+              <h2 class="m-0 text-xl">Seleziona una sala prove</h2>
+              <p class="mt-2 text-sm text-[var(--gigsaw-muted)]">
+                Scegli una sala esistente o aggiungine una nuova senza uscire
+                dalla prova.
+              </p>
+            </header>
+
+            @if (rehearsalRooms().length) {
+            <fieldset class="grid max-h-56 gap-2 overflow-y-auto">
+              <legend class="mb-2 text-sm font-semibold">
+                Sale disponibili
+              </legend>
+              @for (room of rehearsalRooms(); track room.id) {
+              <button
+                class="flex items-center justify-between gap-3 rounded-lg border border-[var(--gigsaw-input-border)] bg-[var(--gigsaw-input-background)] p-3 text-left"
+                [class.border-primary]="form.controls.rehearsalRoomId.value === room.id.toString()"
+                type="button"
+                (click)="form.controls.rehearsalRoomId.setValue(room.id.toString()); roomModalOpen.set(false)"
+              >
+                <span>{{ roomLabel(room) }}</span>
+                @if (form.controls.rehearsalRoomId.value === room.id.toString())
+                {
+                <span class="text-primary" aria-hidden="true"
+                  ><app-symbol name="checkmark"
+                /></span>
+                }
+              </button>
+              }
+            </fieldset>
+            } @else {
+            <div class="alert alert-info" role="status">
+              <span
+                >Non ci sono sale disponibili: puoi crearne una qui sotto.</span
+              >
+            </div>
+            }
+
+            <section
+              class="grid gap-3 border-t border-[var(--gigsaw-border)] pt-4"
+            >
+              <h3 class="m-0 text-base font-semibold">Aggiungi una sala</h3>
+              <label class="grid gap-1.5 text-sm font-semibold">
+                <span>Nome <span class="required-mark">*</span></span>
+                <app-gigsaw-input
+                  formControlName="name"
+                  aria-label="Nome sala prove"
+                  placeholder="Es. Sound Factory"
+                />
+                @if (roomForm.controls.name.touched &&
+                roomForm.controls.name.invalid) {
+                <small class="field-error" role="alert"
+                  >Inserisci il nome della sala.</small
+                >
+                }
+              </label>
+              <label class="grid gap-1.5 text-sm font-semibold">
+                <span>Indirizzo</span>
+                <app-gigsaw-input
+                  formControlName="address"
+                  aria-label="Indirizzo sala prove"
+                  placeholder="Es. Via Roma 10"
+                />
+              </label>
+              <label class="grid gap-1.5 text-sm font-semibold">
+                <span>Città</span>
+                <app-gigsaw-input
+                  formControlName="city"
+                  aria-label="Città sala prove"
+                  placeholder="Es. Milano"
+                />
+              </label>
+            </section>
+
+            @if (roomModalError()) {
+            <app-gigsaw-message tone="error" messageClass="m-0" role="alert"
+              >{{ roomModalError() }}</app-gigsaw-message
+            >
+            }
+          </section>
+
+          <footer
+            class="room-modal-actions modal-action mt-0 flex-shrink-0 border-t border-[var(--gigsaw-border)] bg-base-100 p-4"
+          >
+            <app-gigsaw-button
+              tone="ghost"
+              type="button"
+              [disabled]="creatingRoom()"
+              (click)="closeRoomModal()"
+              >Annulla</app-gigsaw-button
+            >
+            <app-gigsaw-button
+              tone="primary"
+              type="submit"
+              [loading]="creatingRoom()"
+              >Crea sala</app-gigsaw-button
+            >
+          </footer>
+        </form>
+      </ng-template>
+    </app-dialog>
+  </main>
+</section>

@@ -1,0 +1,79 @@
+<section appAuthKeyboardScroll class="app-content [--padding-start:16px] [--padding-end:16px]" >
+  <div class="mx-auto flex w-full max-w-[340px] min-w-0 flex-col gap-4">
+    <div class="grid justify-items-center gap-[14px] py-2 text-center">
+      <picture>
+        <source media="(min-width: 768px)" srcset="assets/logo-hor.png" />
+        <img
+          class="mx-auto block h-auto w-[min(260px,70vw)] max-w-full object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.12)] md:w-[300px]"
+          src="assets/logo-hor.png"
+          alt="GigSaw logo"
+        />
+      </picture>
+      <p class="m-0 max-w-96 text-[0.95rem] text-[var(--ui-color-medium)] [overflow-wrap:anywhere]">
+        La tua band, prove, concerti e scalette<br /><strong>in un solo posto.</strong>
+      </p>
+    </div>
+    <p class="m-0 rounded-lg border border-[var(--ui-color-primary)] bg-[var(--ui-card-background)] px-3 py-2.5 text-left text-sm font-medium text-[var(--gigsaw-text)]">
+      Registrati con il tuo nome e cognome.<br />
+      Il nome della band potrai inserirlo successivamente.
+    </p>
+    <form class="flex w-full flex-col gap-4" (submit)="submit(); $event.preventDefault()">
+      <div aria-hidden="true" inert style="position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden;">
+        <label for="registration-website">Sito web</label>
+        <app-gigsaw-input id="registration-website" name="website" type="text" autocomplete="off" tabindex="-1"
+          [value]="website()" (valueChange)="website.set($any($event))" />
+      </div>
+      <label class="grid min-w-0 gap-[7px] text-sm font-bold">
+        <span>Nome e cognome</span>
+        <app-gigsaw-input
+          aria-label="Nome e cognome"
+          autocapitalize="words"
+          [controlClass]="'min-h-12 font-normal ' + (touched() ? 'is-touched' : '')"
+          [disabled]="loading"
+          name="name"
+          autocomplete="name"
+          placeholder="Nome e cognome"
+          [value]="name()"
+          [invalid]="touched() && !nameValid()"
+          (valueChange)="updateName($event)"
+        />
+      </label>
+      @if (touched() && !nameValid()) {
+        <app-gigsaw-message tone="error" messageClass="mt-2">Inserisci il nome.</app-gigsaw-message>
+      }
+
+      <label class="grid min-w-0 gap-[7px] text-sm font-bold">
+        <span>Email</span>
+        <app-gigsaw-input
+          aria-label="Email"
+          inputMode="email"
+          autocapitalize="off"
+          [spellcheck]="false"
+          [controlClass]="'min-h-12 font-normal ' + (touched() ? 'is-touched' : '')"
+          [disabled]="loading"
+          type="email"
+          name="email"
+          autocomplete="email"
+          placeholder="es. mario.rossi@gmail.com"
+          [value]="email()"
+          [invalid]="touched() && !emailValid()"
+          (valueChange)="updateEmail($event)"
+        />
+      </label>
+      @if (touched() && !emailValid()) {
+        <app-gigsaw-message tone="error" messageClass="mt-2">Inserisci una email valida.</app-gigsaw-message>
+      }
+
+      @if (spamPreparing()) {
+        <p class="text-sm text-[var(--ui-color-medium)]" role="status">Verifica in corso…</p>
+      }
+
+      @if (error) {
+        <app-gigsaw-message tone="error" messageClass="mt-2">{{ error }}</app-gigsaw-message>
+      }
+
+      <app-gigsaw-button buttonClass="mt-4 w-full" type="submit" tone="primary" [loading]="loading" [disabled]="spamPreparing()">Invia codice OTP</app-gigsaw-button>
+    </form>
+    <a class="block w-full rounded-md whitespace-normal text-center" routerLink="/accedi" [queryParams]="{ returnUrl }">Hai già un account? Accedi</a>
+  </div>
+</section>

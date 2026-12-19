@@ -1,0 +1,223 @@
+<app-workspace-topbar section="Repertorio" />
+<section class="app-content">
+  <main class="workspace-main">
+    <header class="workspace-heading">
+      <div>
+        <h1>Il vostro repertorio</h1>
+        <p>Ogni brano, pronto per il prossimo palco.</p>
+      </div>
+      <div class="workspace-actions">
+        @if(importEnabled) {
+        <a class="btn btn-outline" routerLink="importa"
+          ><app-symbol name="cloud-upload-outline" />Importa brani</a
+        >
+        }
+        <a class="btn btn-primary" routerLink="nuovo"
+          ><app-symbol name="add-outline" />Aggiungi brano</a
+        >
+      </div>
+    </header>
+    @if(loading()) {
+    <div class="workspace-state" role="status">
+      <span class="loading loading-spinner"></span>Caricamento del repertorio…
+    </div>
+    } @else if(error()) {
+    <div class="workspace-state" role="alert">
+      <h2>Repertorio non disponibile</h2>
+      <p>{{ error() }}</p>
+      <button class="btn btn-outline" (click)="load()">Riprova</button>
+    </div>
+    } @else {
+    <div class="repertoire-count">
+      <strong>{{ songs().length }} brani</strong
+      ><span
+        >{{ statusCount('active') }} attivi · {{ statusCount('draft') }} bozze ·
+        {{ statusCount('archived') }} archiviati</span
+      >
+    </div>
+    <div class="repertoire-filters">
+      <label class="workspace-search"
+        ><app-symbol name="search-outline" /><input
+          aria-label="Cerca titolo o artista"
+          placeholder="Cerca titolo o artista"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+      /></label>
+      <div class="workspace-tabs" aria-label="Filtra per stato">
+        @for(filter of statusFilters; track filter.value) {
+        <button
+          type="button"
+          [attr.aria-pressed]="statusFilter() === filter.value"
+          (click)="statusFilter.set(filter.value)"
+        >
+          {{ filter.label }} ({{ statusCount(filter.value) }})
+        </button>
+        }
+      </div>
+      <select
+        class="select"
+        aria-label="Ordina brani"
+        [value]="sort()"
+        (change)="sort.set($any($event.target).value)"
+      >
+        <option value="title">Ordina per titolo</option>
+        <option value="bpm">Ordina per BPM</option>
+      </select>
+    </div>
+    <div class="repertoire-tools">
+      <div class="workspace-actions">
+        @if(enriching()) {
+        <span role="status"
+          >Ricerca {{ enrichProgress().done }}/{{ enrichProgress().total
+          }}…</span
+        ><button class="btn btn-outline" (click)="stopEnrichment()">
+          Ferma
+        </button>
+        } @else if(incompleteSongs().length) {
+        <button
+          class="btn btn-outline metadata-action"
+          (click)="startEnrichment()"
+        >
+          <app-symbol name="sparkles-outline" />Completa metadati ({{
+          incompleteSongs().length }})
+        </button>
+        }
+        <a class="btn btn-outline" routerLink="gruppi-collegati"
+          >Gestisci medley</a
+        >
+      </div>
+      <button
+        class="btn btn-ghost"
+        type="button"
+        (click)="load()"
+        aria-label="Aggiorna repertorio"
+      >
+        <app-symbol name="refresh-outline" />Aggiorna
+      </button>
+    </div>
+    @if(selectedCount()) {
+    <div class="selection-bar" role="status">
+      <span>{{ selectedCount() }} selezionati</span
+      ><button
+        class="workspace-link"
+        type="button"
+        (click)="selectedIds.set(emptySelection)"
+        [disabled]="deleting()"
+      >
+        Deseleziona</button
+      ><button
+        class="btn btn-outline btn-error"
+        [disabled]="deleting()"
+        (click)="confirmDeleteSelected()"
+      >
+        <app-symbol name="trash-outline" />{{ deleting() ? 'Eliminazione…' :
+        'Elimina' }}
+      </button>
+    </div>
+    } @if(filteredSongs().length) {
+    <div class="song-table-wrap">
+      <table class="song-table">
+        <thead>
+          <tr>
+            <th class="check-cell">
+              <app-gigsaw-checkbox
+                aria-label="Seleziona tutti i risultati"
+                [checked]="allSelected()"
+                [indeterminate]="someVisibleSelected() && !allSelected()"
+                [disabled]="deleting()"
+                (checkedChange)="toggleAll($event)"
+              />
+            </th>
+            <th scope="col">Brano</th>
+            <th scope="col">Tonalità</th>
+            <th scope="col">BPM</th>
+            <th scope="col">Durata</th>
+            <th scope="col">Stato</th>
+            <th scope="col"><span class="sr-only">Azioni</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(song of filteredSongs(); track song.id) {
+          <tr [class.selected-row]="selectedIds().has(song.id)">
+            <td class="check-cell">
+              <app-gigsaw-checkbox
+                [aria-label]="'Seleziona ' + song.title"
+                [checked]="selectedIds().has(song.id)"
+                [disabled]="deleting()"
+                (checkedChange)="toggleSong(song.id, $event)"
+              />
+            </td>
+            <td class="song-title-cell">
+              <app-symbol name="musical-notes-outline" class="song-note" />
+              <div>
+                <button
+                  class="song-title"
+                  [disabled]="deleting()"
+                  (click)="openSong(song.id)"
+                >
+                  {{ song.title }}</button
+                ><small>{{ song.performedBy || 'Artista non indicato' }}</small
+                >@if(song.linkGroup) {
+                <small class="medley-label">{{ song.linkGroup }}</small>
+                }@if(missingFields(song).length) {
+                <small class="missing-label"
+                  >Manca {{ missingFields(song).join(', ') }}</small
+                >
+                }
+              </div>
+            </td>
+            <td data-label="Tonalità">
+              <span class="key-pill">{{ song.key || '—' }}</span>
+            </td>
+            <td data-label="BPM">{{ song.bpm || '—' }}</td>
+            <td data-label="Durata">{{ durationLabel(song.duration) }}</td>
+            <td data-label="Stato">
+              <span
+                class="workspace-status"
+                [class.is-ready]="song.status === 'active'"
+                [class.is-pending]="!song.status || song.status === 'draft'"
+                >{{ statusLabel(song.status) }}</span
+              >
+            </td>
+            <td class="song-open">
+              <button
+                class="btn btn-ghost btn-square"
+                [disabled]="deleting()"
+                [attr.aria-label]="'Apri ' + song.title"
+                (click)="openSong(song.id)"
+              >
+                <app-symbol name="chevron-forward-outline" />
+              </button>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+      <div class="table-footer">
+        Mostrati {{ filteredSongs().length }} di {{ songs().length }} brani
+      </div>
+    </div>
+    } @else {
+    <div class="workspace-state">
+      <app-symbol name="musical-notes-outline" class="text-3xl" />
+      <h2>
+        {{ songs().length ? 'Nessun brano trovato' : 'Il repertorio parte da
+        qui' }}
+      </h2>
+      <p>
+        {{ songs().length ? 'Prova un altro titolo o cambia il filtro.' :
+        'Aggiungi il primo brano della band.' }}
+      </p>
+      @if(songs().length) {
+      <button
+        class="btn btn-outline"
+        (click)="query.set(''); statusFilter.set('all')"
+      >
+        Azzera filtri
+      </button>
+      } @else {
+      <a class="btn btn-primary" routerLink="nuovo">Aggiungi brano</a> }
+    </div>
+    } }
+  </main>
+</section>

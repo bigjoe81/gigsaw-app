@@ -1,0 +1,46 @@
+:host {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.app-content {
+  width: 100%;
+  max-width: none;
+  --padding-start: 0;
+  --padding-end: 0;
+}
+
+.app-content {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-bottom: 80px;
+}
+
+.card {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  --background: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.card .px-6 {
+  padding: 8px 0 14px;
+}
+
+.card .card-body {
+  padding: 0;
+}

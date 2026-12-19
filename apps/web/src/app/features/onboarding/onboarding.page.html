@@ -1,0 +1,158 @@
+<section class="onboarding-content">
+  <main class="onboarding-shell" [class.path-options]="step() === 'flow'">
+    @if (step() !== 'flow') {
+      <header class="onboarding-topbar">
+        <img src="assets/logo-hor.png" alt="GigSaw" />
+        <button class="btn text-button" type="button" (click)="skip()">Salta</button>
+      </header>
+
+      <div class="progress-track" role="progressbar" aria-label="Avanzamento onboarding" [attr.aria-valuenow]="progress" aria-valuemin="1" aria-valuemax="5">
+        @for (position of [1, 2, 3, 4, 5]; track position) { <span [class.active]="position <= progress"></span> }
+      </div>
+    }
+
+    <section class="onboarding-card" [class.path-options]="step() === 'flow'" aria-live="polite">
+      @if (loading() && step() === 'welcome') {
+        <div class="loading-state"><span class="loading loading-spinner" role="status" aria-label="Caricamento"></span><p>Prepariamo il tuo spazio…</p></div>
+      } @else {
+        @if (step() === 'welcome') {
+          <span class="feature-icon"><app-symbol name="sparkles-outline" /></span>
+          <p class="eyebrow">Iniziamo</p>
+          <h1>Cosa vuoi fare?</h1>
+          <p class="lead">Ti accompagniamo un passo alla volta. Niente configurazioni infinite.</p>
+
+          <div class="choice-grid">
+            <button class="btn choice-card" type="button" (click)="chooseMode('create')">
+              <span class="choice-icon"><app-symbol name="people-outline" /></span>
+              <span><strong>Creare una band</strong><small>Partiamo dalle poche cose che servono davvero</small></span>
+              <app-symbol name="chevron-forward-outline" />
+            </button>
+            <button class="btn choice-card" type="button" (click)="chooseMode('invite')">
+              <span class="choice-icon"><app-symbol name="person-add-outline" /></span>
+              <span><strong>Entrare in una band</strong><small>Ho già ricevuto un invito</small></span>
+              <app-symbol name="chevron-forward-outline" />
+            </button>
+          </div>
+        } @else if (step() === 'invite') {
+          <span class="feature-icon"><app-symbol name="person-add-outline" /></span>
+          <p class="eyebrow">Invito</p>
+          <h1>Qual è il codice?</h1>
+          <p class="lead">È l’unica cosa che ci serve per farti entrare nella band.</p>
+
+          <input id="join-code" class="input input-bordered w-full onboarding-input code-input hero-input" type="text" autocomplete="off" placeholder="A1B2C3D4" [value]="joinCode" (input)="joinCode = $any($event.target).value ?? ''"  />
+
+          <div class="form-actions">
+            <button class="btn primary-button" type="button" [disabled]="loading()" (click)="joinBand()">@if (loading()) { <span class="loading loading-spinner" role="status" aria-label="Caricamento"></span> } @else { Continua }</button>
+            <button class="btn secondary-button" type="button" (click)="back()"><app-symbol name="arrow-back-outline" /> Indietro</button>
+          </div>
+        } @else if (step() === 'profile') {
+          <span class="feature-icon"><app-symbol name="musical-notes-outline" /></span>
+          <p class="eyebrow">Tu nella band</p>
+          @if (currentBand) { <h1>Cosa suoni nei {{ currentBand.name }}?</h1> } @else { <h1>Cosa suoni?</h1> }
+          <p class="lead">Scegli quello che ti rappresenta. Il resto possiamo aggiungerlo dopo.</p>
+
+          <div class="chip-grid" aria-label="Strumenti suonati">
+            @for (instrument of visibleInstruments; track instrument) {
+              <span class="instrument-chip" type="button" [class.selected]="instruments().includes(instrument)" [attr.aria-pressed]="instruments().includes(instrument)" (click)="toggleInstrument(instrument)">{{ instrument }}</span>
+            }
+          </div>
+
+          @if (!showAllInstruments()) {
+            <button class="btn text-button inline-action" type="button" (click)="showAllInstruments.set(true)">Mostra altri strumenti</button>
+          } @else {
+            <input id="custom-instrument" class="input input-bordered w-full onboarding-input compact-input" type="text" placeholder="Altro strumento" [value]="customInstrument" (input)="customInstrument = $any($event.target).value ?? ''"  />
+          }
+
+          <div class="form-actions">
+            <button class="btn primary-button" type="button" [disabled]="loading()" (click)="continueFromProfile()">@if (loading()) { <span class="loading loading-spinner" role="status" aria-label="Caricamento"></span> } @else { Continua }</button>
+            <button class="btn secondary-button" type="button" (click)="backFromProfile()"><app-symbol name="arrow-back-outline" /> @if (mode() === 'invite' && currentBand) { Salta per ora } @else { Indietro }</button>
+          </div>
+        } @else if (step() === 'band') {
+          <span class="feature-icon"><app-symbol name="people-outline" /></span>
+          <p class="eyebrow">La band</p>
+          <h1>Come si chiama?</h1>
+          <p class="lead">Per creare lo spazio GigSaw basta questo.</p>
+
+          <input id="band-name" class="input input-bordered w-full onboarding-input hero-input" type="text" maxlength="120" placeholder="Nome della band" [value]="bandName" (input)="bandName = $any($event.target).value ?? ''"  />
+
+          @if (!showGenres() && genres().length) {
+            <button class="btn text-button inline-action" type="button" (click)="showGenres.set(true)">Aggiungi i generi (opzionale)</button>
+          }
+
+          @if (showGenres() && genres().length) {
+            <div class="chip-grid genres" aria-label="Generi musicali">
+              @for (genre of genres(); track genre.id) {
+                <span class="instrument-chip" type="button" [class.selected]="isGenreSelected(genre.id)" [attr.aria-pressed]="isGenreSelected(genre.id)" (click)="toggleGenre(genre.id)">{{ genre.name }}</span>
+              }
+            </div>
+          }
+
+          <div class="form-actions">
+            <button class="btn primary-button" type="button" [disabled]="loading()" (click)="createBand()">@if (loading()) { <span class="loading loading-spinner" role="status" aria-label="Caricamento"></span> } @else { Continua }</button>
+            <button class="btn secondary-button" type="button" (click)="back()"><app-symbol name="arrow-back-outline" /> Indietro</button>
+          </div>
+        } @else if (step() === 'flow') {
+          <p class="eyebrow">{{ currentBand?.name }} · Il tuo percorso</p>
+          <h1>Cosa vuoi fare con la tua band?</h1>
+          <p class="lead">Ti accompagniamo un passo alla volta. Da cosa vuoi partire?</p>
+
+          @if (nextEvent()) {
+          <div role="tablist" class="tabs tabs-border mt-6">
+            <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'next'" (click)="tab.set('next')">Da preparare</button>
+            <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'goals'" (click)="tab.set('goals')">Da dove partire</button>
+          </div>
+          }
+
+          @if (!nextEvent() || tab() === 'goals') {
+          <div class="choice-grid scenario-grid">
+            <button class="btn choice-card scenario-card" type="button" (click)="chooseGoal('repertoire')">
+              <span class="choice-icon"><app-symbol name="musical-notes-outline" /></span>
+              <span><strong>Costruire il repertorio</strong><small>Aggiungiamo i brani che volete suonare.</small></span>
+              <app-symbol name="chevron-forward-outline" />
+            </button>
+            <button class="btn choice-card scenario-card" type="button" (click)="chooseGoal('gig')">
+              <span class="choice-icon"><app-symbol name="radio-outline" /></span>
+              <span><strong>Preparare un concerto</strong><small>Partiamo dalla data o dalla scaletta.</small></span>
+              <app-symbol name="chevron-forward-outline" />
+            </button>
+            <button class="btn choice-card scenario-card" type="button" (click)="chooseGoal('rehearsal')">
+              <span class="choice-icon"><app-symbol name="mic-outline" /></span>
+              <span><strong>Organizzare una prova</strong><small>Decidiamo quando trovarci o cosa suonare.</small></span>
+              <app-symbol name="chevron-forward-outline" />
+            </button>
+          </div>
+
+            <button class="upcoming-link" type="button" (click)="chooseGoal('commitments')">
+              Ho già organizzato tutto: vediamo i prossimi impegni
+              <app-symbol name="chevron-forward-outline" aria-hidden="true" />
+            </button>
+          } @else if (nextEvent(); as event) {
+            <app-upcoming-event-card class="upcoming-card" [event]="event" [bandName]="currentBand?.name ?? ''" (prepare)="prepareEvent($event)" />
+          }
+        } @else if (step() === 'source') {
+          <span class="feature-icon"><app-symbol name="musical-notes-outline" /></span>
+          <p class="eyebrow">Primo passo</p>
+          <h1>Avete già una lista di brani?</h1>
+          <p class="lead">Non importa in che formato. Se esiste già, proviamo a usarla.</p>
+
+          <div class="choice-grid">
+            <button class="btn choice-card" type="button" (click)="finish('import')">
+              <span class="choice-icon"><app-symbol name="folder-open-outline" /></span>
+              <span><strong>Sì, ce l’abbiamo</strong><small>PDF, Word, Excel, CSV o TXT</small></span>
+              <app-symbol name="chevron-forward-outline" />
+            </button>
+            <button class="btn choice-card" type="button" (click)="finish('manual')">
+              <span class="choice-icon"><app-symbol name="musical-notes-outline" /></span>
+              <span><strong>No, partiamo dal primo brano</strong><small>Lo inseriamo insieme adesso</small></span>
+              <app-symbol name="chevron-forward-outline" />
+            </button>
+          </div>
+
+          <div class="form-actions single-secondary"><button class="btn secondary-button" type="button" (click)="back()"><app-symbol name="arrow-back-outline" /> Indietro</button></div>
+        }
+
+        @if (error()) { <p class="error-message" role="alert">{{ error() }}</p> }
+      }
+    </section>
+  </main>
+</section>

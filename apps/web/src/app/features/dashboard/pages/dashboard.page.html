@@ -1,0 +1,218 @@
+<app-workspace-topbar section="Panoramica" />
+<section class="app-content">
+  <main class="workspace-main">
+    <header class="workspace-heading">
+      <div>
+        <h1>Ciao {{ userName }}, si torna a suonare.</h1>
+        <p>Tutto quello che serve per il prossimo palco.</p>
+      </div>
+      <div class="workspace-actions">
+        <a class="btn btn-outline" [routerLink]="[bandBaseUrl, 'impegni']"
+          >Tutti gli impegni</a
+        ><a
+          class="btn btn-primary"
+          [routerLink]="[bandBaseUrl, 'impegni', 'nuovo']"
+          ><app-symbol name="add-outline" /> Nuovo impegno</a
+        >
+      </div>
+    </header>
+    @if (loading()) {
+    <div class="workspace-state" role="status">
+      <span class="loading loading-spinner"></span>Caricamento della band…
+    </div>
+    } @else { @if (loadError()) {
+    <p class="workspace-notice" role="alert">{{ loadError() }}</p>
+    } @if (flow() !== 'active') {
+    <section class="workspace-panel onboarding-panel">
+      <div>
+        <h2>
+          {{ flow() === 'building' ? 'Partite dai brani' : 'Organizziamo il
+          vostro repertorio' }}
+        </h2>
+        <p class="workspace-muted">
+          Aggiungete i pezzi da preparare o importate una lista.
+        </p>
+      </div>
+      <a class="btn btn-primary" [routerLink]="[bandBaseUrl, 'inizia']"
+        >Cosa vuoi fare?</a
+      ><a
+        class="workspace-link"
+        routerLink="/inizia"
+        [queryParams]="calibrationQueryParams()"
+        >Cambia percorso</a
+      >
+    </section>
+    }
+    <div class="dashboard-grid">
+      <div class="dashboard-primary">
+        @if (nextEvent(); as next) {
+        <section class="next-event" aria-labelledby="next-event-title">
+          <img
+            class="stage-photo"
+            [src]="heroImage()"
+            (error)="heroImageFailed.set(true)"
+            alt=""
+          />
+          <div class="event-body">
+            <div class="event-badges">
+              <span>Prossimo impegno</span><span>{{ next.eyebrow }}</span>
+            </div>
+            <h2 id="next-event-title">{{ next.title }}</h2>
+            <p class="event-band">{{ bandName() }}</p>
+            <div class="event-bottom">
+              <div class="event-details">
+                <p>
+                  <app-symbol name="calendar-outline" /> {{ next.date }} @if
+                  (next.time) { · {{ next.time }} }
+                </p>
+                @if(next.location) {
+                <p>
+                  <app-symbol name="location-outline" /> {{ next.location }}
+                </p>
+                }
+              </div>
+              <a class="btn btn-primary" [routerLink]="next.link"
+                >Apri {{ next.eyebrow.toLocaleLowerCase() }}
+                <app-symbol name="arrow-forward-outline"
+              /></a>
+            </div>
+          </div>
+        </section>
+        } @else {
+        <section class="workspace-state">
+          <app-symbol name="calendar-outline" class="text-3xl" />
+          <h2>Nessun impegno in programma</h2>
+          <p>
+            Aggiungete una prova o un concerto per organizzare il prossimo
+            incontro.
+          </p>
+          <div class="workspace-actions">
+            <a
+              class="btn btn-primary"
+              [routerLink]="[bandBaseUrl,'prove','nuova']"
+              >Nuova prova</a
+            ><a
+              class="btn btn-outline"
+              [routerLink]="[bandBaseUrl,'concerti','nuovo']"
+              >Nuovo concerto</a
+            >
+          </div>
+        </section>
+        } @if (laterEvents().length) {
+        <section class="upcoming">
+          <div class="section-heading">
+            <h2>A seguire</h2>
+            <a class="workspace-link" [routerLink]="[bandBaseUrl, 'impegni']"
+              >Vedi agenda <app-symbol name="arrow-forward-outline"
+            /></a>
+          </div>
+          <div class="upcoming-list">
+            @for(event of laterEvents(); track event.id) {
+            <a [routerLink]="event.link" class="upcoming-row"
+              ><span class="event-icon"
+                ><app-symbol [name]="event.icon"
+              /></span>
+              <div>
+                <h3>{{ event.title }}</h3>
+                <p>
+                  {{ event.date }} @if(event.time) { · {{ event.time }} }
+                  @if(event.location) { · {{ event.location }} }
+                </p>
+              </div>
+              <span
+                class="workspace-status"
+                [class.is-ready]="!event.preparation.length"
+                [class.is-pending]="event.preparation.length"
+                >{{ event.preparation.length ? event.preparation.length + ' da
+                preparare' : 'Pronto' }}</span
+              ><app-symbol name="chevron-forward-outline"
+            /></a>
+            }
+          </div>
+        </section>
+        }
+      </div>
+      <aside class="dashboard-secondary">
+        @if (nextEvent(); as next) {
+        <section class="workspace-panel preparation">
+          <h2>
+            {{ next.type === 'gig' ? 'Prima di salire sul palco' : 'Prima del
+            prossimo incontro' }}
+          </h2>
+          @for(item of next.preparation; track item) {
+          <a [routerLink]="next.link" class="preparation-row"
+            ><span class="event-icon"
+              ><app-symbol name="clipboard-outline" /></span
+            ><strong>{{ item }}</strong
+            ><app-symbol name="chevron-forward-outline"
+          /></a>
+          } @if(!next.preparation.length) {
+          <div class="ready-message">
+            <app-symbol name="checkmark-circle-outline" /><strong
+              >Tutto pronto.</strong
+            >
+            <p>Non risultano attività da completare per questo impegno.</p>
+          </div>
+          } @else {
+          <p class="workspace-muted preparation-help">
+            Apri i dettagli per completare la preparazione.
+          </p>
+          }
+        </section>
+        }
+        <section class="workspace-panel repertoire-summary">
+          <h2>Il vostro repertorio</h2>
+          <div class="repertoire-total">
+            <span><strong>{{ repertoireTotal() }}</strong> brani</span
+            ><a [routerLink]="[bandBaseUrl,'repertorio']"
+              >Vai al repertorio →</a
+            >
+          </div>
+          <div
+            class="repertoire-progress"
+            role="img"
+            [attr.aria-label]="readySongs() + ' brani attivi su ' + repertoireTotal()"
+          >
+            <span [style.width.%]="readyPercentage()"></span>
+          </div>
+          <div class="repertoire-legend">
+            <span class="workspace-status is-ready"
+              >{{ readySongs() }} attivi</span
+            ><span class="workspace-status"
+              >{{ repertoireTotal() - readySongs() }} altri brani</span
+            >
+          </div>
+        </section>
+        @if(canInviteToSoloBand()) {
+        <a
+          class="workspace-panel invite-panel"
+          [routerLink]="[bandBaseUrl,'impostazioni','inviti']"
+          ><app-symbol name="people-outline" /><strong>Invita la band</strong
+          ><span>Porta gli altri musicisti nello stesso spazio.</span></a
+        >
+        }
+      </aside>
+    </div>
+    <section class="organize">
+      <h2>La musica, organizzata.</h2>
+      <div class="organize-grid">
+        @for(action of libraryActions; track action.label) {
+        <a
+          [routerLink]="[bandBaseUrl, ...action.route]"
+          [class.repertoire-shortcut]="action.label === 'Repertorio'"
+          ><app-symbol [name]="action.icon" /><span
+            ><strong>{{ action.label }}</strong
+            ><small
+              >{{ action.label === 'Repertorio' ? 'Brani, testi e accordi' :
+              action.label === 'Scalette' ? 'Il live prende forma' :
+              action.label === 'Prove' ? 'Preparate il prossimo palco' : 'Tutte
+              le vostre date' }}</small
+            ></span
+          ><app-symbol name="chevron-forward-outline"
+        /></a>
+        }
+      </div>
+    </section>
+    }
+  </main>
+</section>

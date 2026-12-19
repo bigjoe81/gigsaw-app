@@ -1,0 +1,208 @@
+<app-workspace-topbar section="Prove" />
+<section class="app-content">
+  <main class="workspace-main">
+    <header class="workspace-heading">
+      <div>
+        <h1>Le vostre prove</h1>
+        <p>Il prossimo live si prepara qui.</p>
+      </div>
+      <a
+        class="btn btn-primary"
+        routerLink="nuova"
+        queryParamsHandling="preserve"
+        ><app-symbol name="add-outline" />Nuova prova</a
+      >
+    </header>
+    @if(loading()) {
+    <div class="workspace-state" role="status">
+      <span class="loading loading-spinner"></span>Caricamento delle prove…
+    </div>
+    } @else if(error()) {
+    <div class="workspace-state" role="alert">
+      <h2>Prove non disponibili</h2>
+      <p>{{ error() }}</p>
+      <button class="btn btn-outline" (click)="load()">Riprova</button>
+    </div>
+    } @else {
+    <div class="rehearsal-grid">
+      <div>
+        <div class="rehearsal-filters">
+          <div class="workspace-tabs" aria-label="Filtra prove">
+            <button
+              type="button"
+              [attr.aria-pressed]="view() === 'upcoming'"
+              (click)="view.set('upcoming'); selectedDate.set('')"
+            >
+              In programma ({{ upcomingSessions().length }})</button
+            ><button
+              type="button"
+              [attr.aria-pressed]="view() === 'past'"
+              (click)="view.set('past'); selectedDate.set('')"
+            >
+              Archivio ({{ pastSessions().length }})
+            </button>
+          </div>
+          <label class="workspace-search"
+            ><app-symbol name="search-outline" /><input
+              aria-label="Cerca una prova"
+              placeholder="Cerca una prova"
+              [value]="query()"
+              (input)="query.set($any($event.target).value)"
+          /></label>
+        </div>
+        @if(selectedDate()) {
+        <div class="date-filter">
+          <span>{{ formatDate(selectedDate()) }}</span
+          ><button class="workspace-link" (click)="selectedDate.set('')">
+            Mostra tutte
+          </button>
+        </div>
+        }
+        <div class="rehearsal-list">
+          @for(session of filteredSessions(); track session.id; let first =
+          $first) {
+          <article
+            class="workspace-panel rehearsal-card"
+            [class.featured]="first && view() === 'upcoming'"
+          >
+            <div class="date-tile">
+              <strong>{{ datePart(session.date,'day') }}</strong
+              ><span>{{ datePart(session.date,'month') }}</span
+              ><small>{{ datePart(session.date,'weekday') }}</small>
+            </div>
+            <div class="rehearsal-copy">
+              <div class="rehearsal-title">
+                <h2>
+                  <a [routerLink]="[session.id]" queryParamsHandling="preserve"
+                    >{{ session.title || 'Prova della band' }}</a
+                  >
+                </h2>
+                <span
+                  class="workspace-status"
+                  [class.is-ready]="session.status === 'confirmed' || session.status === 'completed'"
+                  [class.is-pending]="session.status === 'scheduled'"
+                  >{{ statusLabel(session) }}</span
+                >
+              </div>
+              <div class="rehearsal-meta">
+                <span
+                  ><app-symbol name="time-outline" />{{ time(session) }}</span
+                >@if(session.rehearsalRoom) {
+                <span
+                  ><app-symbol name="location-outline" />{{
+                  session.rehearsalRoom.name }}@if(session.rehearsalRoom.city) {
+                  · {{ session.rehearsalRoom.city }} }</span
+                >
+                }
+              </div>
+              @if(first && view() === 'upcoming' && session.songs?.length) {
+              <div class="rehearsal-songs">
+                <h3>Brani da provare</h3>
+                @for(song of session.songs.slice(0,3); track song.id) {
+                <p>
+                  <app-symbol name="musical-notes-outline" />{{ song.title }}
+                </p>
+                }@if(songCount(session) > 3) {
+                <small>+ altri {{ songCount(session) - 3 }} brani</small> }
+              </div>
+              }
+              <div class="rehearsal-bottom">
+                <span class="workspace-muted"
+                  >{{ songCount(session) ? songCount(session) + ' brani
+                  selezionati' : 'Brani da scegliere' }}</span
+                ><a
+                  class="workspace-link"
+                  [routerLink]="[session.id]"
+                  queryParamsHandling="preserve"
+                  >Apri prova <app-symbol name="arrow-forward-outline"
+                /></a>
+              </div>
+            </div>
+          </article>
+          } @empty {
+          <div class="workspace-state">
+            <app-symbol name="calendar-outline" class="text-3xl" />
+            <h2>
+              {{ sessions().length ? 'Nessuna prova trovata' : 'La prossima
+              prova inizia qui' }}
+            </h2>
+            <p>
+              {{ sessions().length ? 'Cambia data, ricerca o filtro per vedere
+              gli altri incontri.' : 'Scegliete quando ritrovarvi e cosa
+              preparare insieme.' }}
+            </p>
+            @if(sessions().length) {
+            <button
+              class="btn btn-outline"
+              (click)="query.set(''); selectedDate.set('')"
+            >
+              Azzera ricerca
+            </button>
+            }@else {
+            <a class="btn btn-primary" routerLink="nuova">Nuova prova</a> }
+          </div>
+          }
+        </div>
+      </div>
+      <aside class="rehearsal-aside">
+        <section class="workspace-panel calendar-panel">
+          <div class="calendar-heading">
+            <button
+              class="btn btn-ghost btn-square"
+              (click)="changeMonth(-1)"
+              aria-label="Mese precedente"
+            >
+              <app-symbol name="chevron-back-outline" />
+            </button>
+            <h2 aria-live="polite">{{ monthLabel() }}</h2>
+            <button
+              class="btn btn-ghost btn-square"
+              (click)="changeMonth(1)"
+              aria-label="Mese successivo"
+            >
+              <app-symbol name="chevron-forward-outline" />
+            </button>
+          </div>
+          <div class="calendar-grid">
+            @for(day of weekdays; track day) {
+            <span class="weekday">{{ day }}</span> }@for(day of calendarDays();
+            track $index) { @if(day) {
+            <button
+              type="button"
+              [class.has-session]="day.count"
+              [class.today]="day.today"
+              [attr.aria-pressed]="selectedDate() === day.date"
+              [attr.aria-label]="formatDate(day.date) + (day.count ? ', ' + day.count + (day.count === 1 ? ' prova' : ' prove') : ', nessuna prova')"
+              (click)="selectDate(day.date)"
+            >
+              {{ day.day }}
+            </button>
+            }@else { <span></span> } }
+          </div>
+        </section>
+        @if(nextSession(); as next) {
+        <section class="workspace-panel next-summary">
+          <h2>La prossima prova</h2>
+          <p>
+            <app-symbol name="calendar-outline" />{{ formatDate(next.date) }}
+          </p>
+          <p><app-symbol name="time-outline" />{{ time(next) }}</p>
+          <p>
+            <app-symbol name="musical-notes-outline" />{{ songCount(next) }}
+            brani selezionati
+          </p>
+          @if(next.rehearsalRoom) {
+          <p>
+            <app-symbol name="location-outline" />{{ next.rehearsalRoom.name }}
+          </p>
+          }<a class="workspace-link" [routerLink]="[next.id]">Apri prova →</a>
+        </section>
+        }
+        <button class="btn btn-ghost" (click)="load()">
+          <app-symbol name="refresh-outline" />Aggiorna prove
+        </button>
+      </aside>
+    </div>
+    }
+  </main>
+</section>

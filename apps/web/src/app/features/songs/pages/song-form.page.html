@@ -1,0 +1,412 @@
+<section class="app-content">
+  <app-form-page-header
+    class="refined-form-header"
+    [backstage]="true"
+    eyebrow="Repertorio"
+    [title]="editing ? 'Modifica brano' : 'Nuovo brano'"
+    subtitle="Dai forma al prossimo pezzo del repertorio."
+    backHref="../"
+    [sections]="songSections"
+    [activeSection]="step()"
+    ariaLabel="Creazione brano"
+    (sectionChange)="goToStep($event)"
+  />
+  <main class="workspace-main editor-main">
+    @if(loading()) {
+    <div class="workspace-state" role="status">
+      <span class="loading loading-spinner"></span>Caricamento brano…
+    </div>
+    } @else {
+    <form [formGroup]="form" (ngSubmit)="save()">
+      @if(step() === 1) {
+      <div class="workspace-form-layout">
+        <section class="workspace-panel" [formGroup]="magicForm">
+          <h2>Cerca, scegli, completa.</h2>
+          <p class="form-intro">
+            Inserisci titolo e artista per cercare la registrazione sui servizi
+            musicali disponibili.
+          </p>
+          <div class="workspace-fields">
+            <label
+              ><span>Titolo *</span
+              ><app-gigsaw-input
+                aria-label="Titolo da cercare"
+                formControlName="title"
+                placeholder="Es. Come Together" /></label
+            ><label
+              ><span>Artista</span
+              ><app-gigsaw-input
+                aria-label="Artista da cercare"
+                formControlName="artist"
+                placeholder="Es. The Beatles"
+            /></label>
+          </div>
+          <div class="search-actions workspace-actions">
+            <app-gigsaw-button
+              tone="primary"
+              type="button"
+              (click)="searchMagicSong()"
+              [loading]="magicLoading()"
+              ><app-symbol name="search-outline" />Cerca
+              brano</app-gigsaw-button
+            ><app-gigsaw-button
+              tone="ghost"
+              type="button"
+              (click)="continueManually()"
+              >Inserisci manualmente →</app-gigsaw-button
+            >
+          </div>
+          @if(magicError()) {
+          <p class="workspace-error" role="alert">{{ magicError() }}</p>
+          } @if(metadataResults().length) {
+          <div class="metadata-results">
+            @for(result of metadataResults(); track result.externalId) {
+            <app-gigsaw-button
+              tone="unstyled"
+              buttonClass="metadata-result"
+              type="button"
+              (click)="chooseMetadata(result)"
+              [disabled]="detailLoading()"
+            >
+              @if(result.artworkUrl) {
+              <img class="result-artwork" [src]="result.artworkUrl" alt="" />
+              }@else {
+              <span class="result-placeholder"
+                ><app-symbol name="musical-notes-outline"
+              /></span>
+              }
+              <span
+                ><strong>{{ result.title }}</strong
+                ><small>{{ result.artist || 'Artista sconosciuto' }}</small
+                ><small>{{ result.album }}</small></span
+              ><small class="provider"
+                >{{ result.provider === 'spotify' ? 'Spotify' : result.provider
+                === 'apple_music' ? 'Apple Music' : 'MusicBrainz' }}</small
+              >
+            </app-gigsaw-button>
+            }
+          </div>
+          }
+        </section>
+        <aside class="workspace-form-aside">
+          <section class="workspace-panel">
+            <app-symbol class="aside-icon" name="sparkles-outline" />
+            <h2>Un punto di partenza</h2>
+            <p>
+              Trova i metadati disponibili, poi adattali alla versione che suona
+              la band.
+            </p>
+            <p>È un vostro originale? Puoi inserire tutto manualmente.</p>
+          </section>
+        </aside>
+      </div>
+      } @if(step() === 2) {
+      <div class="workspace-form-layout">
+        <section class="workspace-panel">
+          <h2>I dettagli del brano</h2>
+          <div class="workspace-fields">
+            <label
+              ><span>Titolo *</span
+              ><app-gigsaw-input
+                aria-label="Titolo *"
+                formControlName="title"
+              />@if(form.controls.title.touched && form.controls.title.invalid)
+              {
+              <small class="field-error">Inserisci il titolo del brano.</small>
+              }</label
+            >
+            <label
+              ><span>Artista</span
+              ><app-gigsaw-input
+                aria-label="Artista"
+                formControlName="performedBy"
+            /></label>
+            <label class="wide"
+              ><span>Album</span
+              ><app-gigsaw-input aria-label="Album" formControlName="album"
+            /></label>
+            <label
+              ><span>Musica di</span
+              ><app-gigsaw-input
+                aria-label="Musica di"
+                formControlName="musicBy"
+            /></label>
+            <label
+              ><span>Testo di</span
+              ><app-gigsaw-input
+                aria-label="Testo di"
+                formControlName="lyricsBy"
+            /></label>
+
+            <div class="wide musical-fields">
+              <label
+                ><span>Tonalità *</span
+                ><app-gigsaw-input
+                  aria-label="Tonalità"
+                  formControlName="key"
+                  placeholder="Es. Mi"
+                />@if(form.controls.key.touched && form.controls.key.invalid) {
+                <small class="field-error">Indica la tonalità.</small> }</label
+              ><label
+                ><span>BPM</span
+                ><app-gigsaw-input
+                  type="number"
+                  aria-label="BPM"
+                  formControlName="bpm" /></label
+              ><label
+                ><span>Durata * (mm:ss)</span
+                ><app-gigsaw-input
+                  aria-label="Durata in minuti e secondi"
+                  formControlName="duration"
+                  placeholder="3:45"
+                />@if(form.controls.duration.touched &&
+                form.controls.duration.invalid) {
+                <small class="field-error">Indica la durata.</small> }</label
+              >
+            </div>
+          </div>
+          <div class="metadata-complete">
+            <app-gigsaw-button
+              tone="outline"
+              type="button"
+              (click)="completeMetadataFromForm()"
+              [disabled]="magicLoading() || !form.controls.title.value.trim()"
+              ><app-symbol name="sparkles-outline" />Completa i
+              metadati</app-gigsaw-button
+            ><small
+              >Cerca titolo e artista e completa i campi disponibili.</small
+            >
+          </div>
+          @if(magicError()) {
+          <p class="workspace-error" role="alert">{{ magicError() }}</p>
+          } @if(metadataResults().length) {
+          <div class="metadata-results">
+            @for(result of metadataResults(); track result.externalId) {
+            <app-gigsaw-button
+              tone="unstyled"
+              buttonClass="metadata-result"
+              type="button"
+              (click)="chooseMetadata(result)"
+              [disabled]="detailLoading()"
+            >
+              @if(result.artworkUrl) {
+              <img class="result-artwork" [src]="result.artworkUrl" alt="" />
+              }@else {
+              <span class="result-placeholder"
+                ><app-symbol name="musical-notes-outline"
+              /></span>
+              }
+              <span
+                ><strong>{{ result.title }}</strong
+                ><small>{{ result.artist || 'Artista sconosciuto' }}</small
+                ><small>{{ result.album }}</small></span
+              ><small class="provider"
+                >{{ result.provider === 'spotify' ? 'Spotify' : result.provider
+                === 'apple_music' ? 'Apple Music' : 'MusicBrainz' }}</small
+              >
+            </app-gigsaw-button>
+            }
+          </div>
+          }
+        </section>
+        <aside class="workspace-form-aside">
+          <section class="workspace-panel tap-panel">
+            <h2>Trova il tempo</h2>
+            <button
+              class="tap-button"
+              type="button"
+              (click)="tapTempo()"
+              aria-label="Batti il tempo per calcolare i BPM"
+            >
+              <app-symbol name="time-outline" /></button
+            ><strong>Tap tempo</strong>
+            <p class="tap-value">
+              {{ tappedBpm() || form.controls.bpm.value || '—' }}
+              <small>BPM</small>
+            </p>
+            <p>Tocca a tempo o usa la barra spaziatrice.</p>
+            @if(spotifyEmbedUrl(); as playerUrl) {
+            <iframe
+              [src]="playerUrl"
+              title="Player Spotify per il tap tempo"
+              width="100%"
+              height="152"
+              class="spotify-preview"
+              allow="
+                autoplay;
+                clipboard-write;
+                encrypted-media;
+                fullscreen;
+                picture-in-picture;
+              "
+              loading="lazy"
+            ></iframe>
+            }
+          </section>
+          <section class="workspace-panel">
+            <h3>Dettagli completi, prove migliori.</h3>
+            <p>
+              Tonalità e tempo aiutano la band a prepararsi sulla stessa
+              versione.
+            </p>
+          </section>
+        </aside>
+      </div>
+      } @if(step() === 3) {
+      <div class="workspace-form-layout">
+        <section class="workspace-panel">
+          <h2>Preparalo per la band.</h2>
+          <p class="form-intro">
+            Stato, riferimenti e indicazioni utili per prove e scalette.
+          </p>
+          <div class="workspace-fields">
+            <label
+              ><span>Stato</span
+              ><select
+                class="select"
+                aria-label="Stato"
+                formControlName="status"
+              >
+                <option value="draft">Bozza</option>
+                <option value="active">Attivo</option>
+                <option value="archived">Archiviato</option>
+              </select></label
+            >
+            <label
+              ><span>Medley</span
+              ><select
+                class="select"
+                aria-label="Medley"
+                [appSelectValue]="creatingLinkGroup ? '__new__' : form.controls.linkGroup.value"
+                (selectionChange)="onLinkGroupChoice($event)"
+                appSelect
+              >
+                <option value="">Nessun medley</option>
+                @for(group of existingLinkGroups; track group) {
+                <option [value]="group">{{ group }}</option>
+                }
+                <option value="__new__">+ Crea nuovo medley</option>
+              </select></label
+            >
+            @if(creatingLinkGroup) {
+            <label class="wide"
+              ><span>Nome del nuovo medley</span
+              ><app-gigsaw-input
+                aria-label="Nome medley"
+                formControlName="linkGroup"
+                placeholder="Es. Medley anni '80"
+            /></label>
+            }
+            <label class="wide"
+              ><span>Tag</span
+              ><app-gigsaw-input
+                aria-label="Tag"
+                formControlName="tagsText"
+                placeholder="Blues, acustico, anni 50"
+            /></label>
+            @if(existingTags.length) {
+            <div class="wide tag-choices">
+              <span>Tag usati</span>@for(tag of existingTags; track tag) {
+              <button
+                type="button"
+                class="badge badge-outline"
+                [attr.aria-pressed]="hasTag(tag)"
+                (click)="applyTag(tag)"
+              >
+                {{ tag }}
+              </button>
+              }
+            </div>
+            }
+            <label class="wide"
+              ><span>Brano di riferimento</span
+              ><app-gigsaw-input
+                aria-label="Brano di riferimento"
+                type="url"
+                formControlName="referenceUrl"
+                placeholder="Link YouTube, Spotify… della versione da studiare"
+            /></label>
+            <label class="wide"
+              ><span>Audio di riferimento <small>(opzionale)</small></span
+              ><input
+                class="file-input w-full"
+                type="file"
+                accept="audio/*,.mp3,.m4a,.wav,.ogg"
+                aria-label="Audio di riferimento"
+                (change)="pickReference($event)"
+              />@if(existingReference() && !referenceFile()) {
+              <small
+                >Attuale: {{ existingReference() }}. Scegli un file per
+                sostituirlo.</small
+              >
+              }</label
+            >
+            <label class="wide"
+              ><span>Note</span
+              ><app-gigsaw-textarea
+                aria-label="Note"
+                formControlName="notes"
+                [rows]="4"
+            /></label>
+          </div>
+        </section>
+        <aside class="workspace-form-aside">
+          <section class="workspace-panel">
+            <h2>Il brano in breve</h2>
+            <h3>{{ form.controls.title.value || 'Nuovo brano' }}</h3>
+            <p>{{ form.controls.performedBy.value }}</p>
+            <div class="summary-tags">
+              <span
+                >{{ form.controls.key.value || 'Tonalità da definire' }}</span
+              ><span>{{ form.controls.bpm.value || '—' }} BPM</span
+              ><span>{{ form.controls.duration.value || '—' }}</span>
+            </div>
+            <p>
+              {{ form.controls.status.value === 'active' ? 'Attivo nel
+              repertorio' : form.controls.status.value === 'archived' ?
+              'Archiviato' : 'In bozza' }}
+            </p>
+          </section>
+        </aside>
+      </div>
+      } @if(error()) {
+      <p class="workspace-error" role="alert">{{ error() }}</p>
+      } @if(step() > 1) {
+      <footer
+        class="workspace-form-actions"
+        role="toolbar"
+        aria-label="Azioni del form"
+      >
+        <app-gigsaw-button
+          tone="outline"
+          type="button"
+          (click)="goToStep(step() - 1)"
+          [disabled]="saving() || (editing && step() === 2)"
+          ><app-symbol name="arrow-back-outline" />Indietro</app-gigsaw-button
+        ><small class="workspace-muted step-count"
+          >Passaggio {{ step() }} di 3</small
+        >
+        <div class="workspace-actions">
+          @if(step() === 2) {
+          <app-gigsaw-button tone="primary" type="button" (click)="goToStep(3)"
+            >Continua <app-symbol name="arrow-forward-outline"
+          /></app-gigsaw-button>
+          } @else { @if(!editing) {
+          <app-gigsaw-button
+            tone="outline"
+            type="button"
+            [disabled]="saving()"
+            (click)="save(true)"
+            >Salva e aggiungi un altro</app-gigsaw-button
+          >
+          }<app-gigsaw-button tone="primary" type="submit" [loading]="saving()"
+            >Salva brano</app-gigsaw-button
+          >
+          }
+        </div>
+      </footer>
+      }
+    </form>
+    }
+  </main>
+</section>
