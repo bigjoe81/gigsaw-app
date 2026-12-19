@@ -155,7 +155,7 @@ export class SongService extends BandScopedCrudService<Song> {
     const body = new FormData();
     body.append('band_id', String(bandId));
     body.append('file', file, file.name);
-    return this.http.post<ApiEnvelope<SongImportReview>>(endpoint, body).pipe(
+    return this.http.post<ApiEnvelope<SongImportReview>>(endpoint, body, { headers: { Accept: 'application/json' } }).pipe(
       map((response) => this.unwrapMetadata(response)),
       timeout(120000),
     );
@@ -165,7 +165,7 @@ export class SongService extends BandScopedCrudService<Song> {
     return this.http.post<ApiEnvelope<SongImportConfirmResult>>(endpoint, {
       import_token: importToken,
       rows,
-    }).pipe(
+    }, { headers: { Accept: 'application/json' } }).pipe(
       map((response) => this.unwrapMetadata(response)),
       timeout(120000),
     );
