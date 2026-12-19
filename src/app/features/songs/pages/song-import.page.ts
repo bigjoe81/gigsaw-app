@@ -4,7 +4,8 @@ import { Router } from '@angular/router';
 import { IonBackButton, IonButton, IonButtons, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonCheckbox, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSpinner, IonTitle, IonToolbar } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { arrowBack, cloudUploadOutline, documentTextOutline } from 'ionicons/icons';
-import { finalize } from 'rxjs';
+import { finalize, TimeoutError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { BandContextService } from '../../../core/services/band-context.service';
 import { SongImportReview, SongImportRow, SongService } from '../services/song.service';
 
@@ -133,8 +134,27 @@ export class SongImportPage {
     return title.toLocaleLowerCase('it').replace(/\p{L}/u, (letter) => letter.toLocaleUpperCase('it'));
   }
 
-  private apiError(error: any, fallback: string): string {
-    if (error?.status === 429) return error?.error?.message || 'Hai raggiunto il limite beta di importazioni con AI.';
-    return error?.error?.message || error?.error?.error || fallback;
+  private apiError(error: unknown, fallback: string): string {
+    if (error instanceof TimeoutError) {
+      return 'L’analisi ha superato il tempo di attesa di due minuti. Il server potrebbe essere ancora al lavoro: attendi prima di riprovare.';
+    }
+    if (error instanceof HttpErrorResponse) {
+      const body = error.error;
+      if (body && typeof body === 'object') {
+        const errors = body.errors;
+        if (errors && typeof errors === 'object') {
+          const messages = Object.values(errors).reduce<unknown[]>((all, messages) => all.concat(messages), []).filter((message): message is string => typeof message === 'string');
+          if (messages.length) return messages.join(' · ');
+        }
+        if (typeof body.message === 'string' && body.message) return body.message;
+        if (typeof body.error === 'string' && body.error) return body.error;
+      }
+      if (error.status === 0) return 'Non riesco a raggiungere il server. Verifica la connessione e che il backend sia avviato.';
+      if (error.status === 413) return 'Il file supera la dimensione consentita dal server.';
+      if (error.status === 429) return 'Hai raggiunto il limite di importazioni. Riprova più tardi.';
+      if (error.status === 502 || error.status === 504) return 'Il server di importazione non ha risposto correttamente o in tempo. Riprova tra poco.';
+      return `${fallback} (HTTP ${error.status})`;
+    }
+    return fallback;
   }
 }

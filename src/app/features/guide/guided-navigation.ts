@@ -9,7 +9,7 @@ export const GUIDED_COMPLETIONS = {
 export type GuidedCompletion = keyof typeof GUIDED_COMPLETIONS;
 
 export function parseGuidedCompletion(value: string | null): GuidedCompletion | null {
-  return value && Object.hasOwn(GUIDED_COMPLETIONS, value) ? value as GuidedCompletion : null;
+  return value && Object.prototype.hasOwnProperty.call(GUIDED_COMPLETIONS, value) ? value as GuidedCompletion : null;
 }
 
 export function guidedCompletionUrl(currentUrl: string, bandId: number | undefined, completed: GuidedCompletion): string | null {
