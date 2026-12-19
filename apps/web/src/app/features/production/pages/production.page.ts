@@ -178,6 +178,7 @@ export class ProductionPage implements OnInit {
   }
   resetSession() { this.session = emptySession(); this.editingSessionId = null; }
   widgetUrl() { return window.location.origin + '/widget/production/' + this.bandId + (this.project ? '?project=' + this.project.id : ''); }
+  fullPageUrl() { return window.location.origin + '/band/' + this.bandId + '/produzione' + (this.project ? '?project=' + this.project.id : ''); }
   async copyWidget() { if (!this.project) return; try { await navigator.clipboard.writeText(this.widgetUrl()); this.info = 'Link widget copiato.'; } catch { this.info = this.widgetUrl(); } }
   safeLink(s?: string) { return s && /^https?:\/\//i.test(s) ? s : null; }
 }
