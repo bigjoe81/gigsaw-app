@@ -1,3 +1,4 @@
+import { GiggyComponent } from './giggy.component';
 import { ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { NativeUiModule } from '../shared/ui/native-ui';
@@ -31,7 +32,7 @@ type FlowSection =
   templateUrl: './band-layout.page.html',
   styleUrls: ['./band-layout.page.scss'],
   standalone: true,
-  imports: [RouterOutlet, NativeUiModule, RouterLink, RouterLinkActive],
+  imports: [GiggyComponent, RouterOutlet, NativeUiModule, RouterLink, RouterLinkActive],
 })
 export class BandLayoutPage implements OnInit {
   public environmentInjector = inject(EnvironmentInjector);
