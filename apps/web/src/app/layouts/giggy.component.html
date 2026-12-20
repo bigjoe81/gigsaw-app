@@ -1,0 +1,38 @@
+@if (open()) {
+  <section aria-label="Giggy" (keydown.escape)="toggle()">
+    <header><strong>✦ Giggy</strong><small>{{ bandName() }}</small></header>
+    <textarea aria-label="Comando per Giggy" rows="3" maxlength="600"
+      placeholder="Aggiungi una prova il 10 gennaio alle 20.30 al World Music Studio"
+      [disabled]="busy() || listening()" [ngModel]="message()" (ngModelChange)="edit($event)"
+      (keydown.control.enter)="ask()"></textarea>
+    <small>Il testo viene inviato a OpenAI quando premi Invia.</small>
+    <div aria-live="polite">
+      @if (busy()) { <p>{{ draft() ? 'Salvataggio…' : 'Un momento…' }}</p> }
+      @if (notice()) { <p>{{ notice() }}</p> }
+      @for (event of events(); track $index) {
+        <article>{{ event.kind === 'gig' ? 'Concerto' : 'Prova' }} · {{ format(event.date) }}
+          <small>{{ event.place }} {{ event.status }}</small>
+        </article>
+      }
+    </div>
+    @if (draft(); as d) {
+      <article><strong>{{ d.kind === 'gig' ? 'Concerto' : 'Prova confermata' }} · {{ format(d.date) }}</strong>
+        <p>{{ d.place }} {{ d.city }}</p>{{ d.notes }}
+      </article>
+      <footer>
+        <button [disabled]="busy()" (click)="edit(message())">Annulla</button>
+        <button class="accent" [disabled]="busy()" (click)="confirm()">Conferma e salva</button>
+      </footer>
+    } @else {
+      <footer>
+        @if (recognition) {
+          <button [disabled]="busy() || listening()" (click)="dictate()">{{ listening() ? 'In ascolto…' : '🎙 Detta' }}</button>
+        }
+        <button class="accent" [disabled]="busy() || listening() || !message().trim()" (click)="ask()">Invia ↑</button>
+      </footer>
+    }
+  </section>
+}
+<button class="launcher accent" [attr.aria-expanded]="open()" (click)="toggle()">
+  {{ open() ? '× Chiudi' : '✦ Giggy' }}
+</button>
