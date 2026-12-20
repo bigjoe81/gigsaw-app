@@ -16,6 +16,7 @@ import { Band, BandService } from '../features/bands/api';
 type FlowSection =
   | 'home'
   | 'musica'
+  | 'produzione'
   | 'prove'
   | 'concerti'
   | 'locali'
@@ -72,6 +73,12 @@ export class BandLayoutPage implements OnInit {
       label: 'Scalette',
       icon: 'list-outline',
       hint: 'Scalette e palco',
+    },
+    {
+      key: 'produzione',
+      label: 'Produzione',
+      icon: 'mic-outline',
+      hint: 'Album, studio e mastering',
     },
     {
       key: 'prove',
@@ -143,6 +150,7 @@ export class BandLayoutPage implements OnInit {
     const routes: Record<FlowSection, string> = {
       home: 'panoramica',
       musica: 'repertorio',
+      produzione: 'produzione',
       prove: 'prove',
       concerti: 'concerti',
       locali: 'luoghi',
