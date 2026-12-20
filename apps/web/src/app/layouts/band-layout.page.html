@@ -82,3 +82,7 @@
     </aside>
   </div>
 </div>
+
+@if (currentBand(); as activeBand) {
+  <app-giggy [bandId]="+activeBand.id" [bandName]="activeBand.name" />
+}
